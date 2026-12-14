@@ -8,9 +8,10 @@ from db import get_db_connection
 import random
 from dotenv import load_dotenv
 
-load_dotenv()  # Carica le variabili dal file .env
+load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))  # Carica le variabili dal file .env
 
-SPOONACULAR_API_KEY = os.getenv("SPOON_API_KEY")
+SPOONACULAR_API_KEY ="9c6fee859da64ed9bf6e0413d4614e5e" # os.getenv("SPOONKEY")
+print("CHIAVE LETTA:", repr(SPOONACULAR_API_KEY)) #come test
 app = Flask(__name__)
 
 def process_pantry_lifecycle():
@@ -38,6 +39,7 @@ def process_pantry_lifecycle():
     conn.commit()
 
     # 2. SELEZIONE PRODOTTI DA ARCHIVIARE NELLO STORICO CON funzioni di sqlite strftime
+    #strftime funzione di sqllite3 che estrae anno di 4 cifre e mese di 2 cifre
     resolved_items = conn.execute("""
         SELECT id, quantity, status, expiration_date,
                strftime('%Y', expiration_date) AS exp_year,
@@ -88,7 +90,7 @@ def process_pantry_lifecycle():
 
             # Rimuove i prodotti processati dalla tabella attiva
             ids = data['ids']
-            #?,?,? rispetto a quanti ids
+            #?,?,? rispetto a quanti ids, con virgola come separatore
             placeholders = ','.join(['?'] * len(ids))
             conn.execute(f"DELETE FROM pantry_items WHERE id IN ({placeholders})", ids)
 
@@ -117,7 +119,7 @@ def index():
     conn.close()
 
     return render_template('index.html', items=items, today_str=today_str)
-
+    #chiudi la post mandando il browser su GET /
 @app.route('/add', methods=['POST'])
 def add_item():
     """
@@ -142,7 +144,7 @@ def add_item():
 @app.route('/update_status/<int:item_id>/<string:new_status>', methods=['POST'])
 def update_status(item_id, new_status):
     """
-    UPDATE: L'utente marca l'alimento come 'consumed'.
+    UPDATE: L'utente marca l'alimento come 'consumed' o 'wasted'.
     """
     if new_status in ['consumed', 'wasted']:
         conn = get_db_connection()
@@ -190,7 +192,8 @@ def update_item(item_id):
     set_clauses = []
     values = []
     consumed_diff = 0
-
+    #field nome campo inviato e new_val il valore del campo
+    #for di preparazione e filtro
     for field, new_val in data.items():
         if field in allowed_fields:
             if field == 'name' and not str(new_val).strip():
@@ -326,7 +329,7 @@ def get_yearly_stats(year):
         consumed_monthly = [0] * 12
         wasted_monthly = [0] * 12
 
-        # Query per raggruppare per mese e status (usando la data di scadenza/registrazione) e trovare la qt totale in mese e status
+        # Query per raggruppare per mese e status (usando la data di scadenza) e trovare la qt totale in mese e status
         query = """
                 SELECT CAST(strftime('%m', expiration_date) AS INTEGER) as month,
                 status,
@@ -397,7 +400,7 @@ def generate_recipes():
                 "message": "Nessuna ricetta trovata con questi ingredienti."
             })
 
-        # Ordinamento a cascata in Python (5 -> 4 -> 3 -> 2 -> 1 ingredienti usati)
+        # Ordinamento a cascata in Python (5 -> 4 -> 3 -> 2 -> 1 ingredienti usati), r singola ricetta e used ingredients è il valore
         recipes_basic.sort(key=lambda r: len(r.get('usedIngredients', [])), reverse=True)
 
         # Prendiamo le prime 5 trasmettendole al frontend
@@ -410,7 +413,7 @@ def generate_recipes():
         #crea dizionario ordinato con gli id e i valori da bulkresponse
         recipes_info = {}
         if bulk_response.status_code == 200:
-            recipes_info = {str(item['id']): item for item in bulk_response.json()} #.JSOM da lista di dizionari
+            recipes_info = {str(item['id']): item for item in bulk_response.json()} #.JSON da lista di dizionari
 
         # 4. Formattazione dati pulita
         recipes_list = []
