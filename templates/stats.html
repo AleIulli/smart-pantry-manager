@@ -38,13 +38,13 @@
             {% for row in stats %}
             {% set total = row['total_consumed'] + row['total_wasted'] %}
             {% set pct_consumed = ((row['total_consumed'] / total) * 100)|round(1) if total > 0 else 0 %}
-
+            <!-- Arrotonda a una cifra decimale se il balore è maggiore di zero -->
             <!-- Aggiunti gli attributi data-* a <tr> per la lettura automatica da JS -->
             <tr data-year="{{ row['year'] }}"
                 data-month="{{ row['month'] }}"
                 data-consumed="{{ row['total_consumed'] }}"
                 data-wasted="{{ row['total_wasted'] }}">
-
+                <!-- >Formatta il mese come un intero a due cifre, se necessario con 0 iniziale -->
                 <td><strong>{{ row['year'] }} / {{ "%02d"|format(row['month']) }}</strong></td>
                 <td class="stat-consumed">{{ row['total_consumed'] }}</td>
                 <td class="stat-wasted">{{ row['total_wasted'] }}</td>
